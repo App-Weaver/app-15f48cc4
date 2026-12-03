@@ -7,7 +7,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: "PokéTrade Binder",
-  description: "Track the Pokémon cards you have and want, complete sets, and find trades.",
+  description: "Track the Pokémon cards you want to trade and the cards you want, check off sets, and find trades.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

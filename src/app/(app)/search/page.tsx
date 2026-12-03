@@ -16,7 +16,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Search cards</h1>
-        <p className="mt-1 text-slate-600">Find any card by name and add it to your have or want list.</p>
+        <p className="mt-1 text-slate-600">Find any card by name and add it to the cards you want to trade or the cards you want.</p>
       </div>
       <form className="flex max-w-xl gap-2">
         <input name="q" defaultValue={term} placeholder="e.g. Charizard, Pikachu ex, Umbreon VMAX" className="input" autoFocus />

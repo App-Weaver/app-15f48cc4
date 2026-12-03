@@ -32,7 +32,7 @@ export default async function NewTradePage({ searchParams }: PageProps<"/trades/
       )}
       {give.length + get.length === 0 ? (
         <div className="card p-8 text-center text-slate-600">
-          No overlap yet: {partner.display_name} doesn&apos;t have any cards on your want list, and doesn&apos;t want any of your cards.
+          No overlap yet: {partner.display_name} doesn&apos;t have any cards on your want list, and doesn&apos;t want any of the cards you want to trade.
           Try adding more cards to your <Link href="/collection?list=want" className="text-red-600 underline">want list</Link>.
         </div>
       ) : (
@@ -41,7 +41,7 @@ export default async function NewTradePage({ searchParams }: PageProps<"/trades/
           <div className="grid gap-6 lg:grid-cols-2">
             <Side
               title="You give"
-              subtitle={`Cards you have that ${partner.display_name} wants`}
+              subtitle={`Cards you want to trade that ${partner.display_name} wants`}
               name="give"
               cards={give}
               accent="ring-red-400"

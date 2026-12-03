@@ -23,7 +23,7 @@ export default async function SetsPage({ searchParams }: PageProps<"/sets">) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">Sets</h1>
-          <p className="mt-1 text-slate-600">Open a set to check off the cards you have and want.</p>
+          <p className="mt-1 text-slate-600">Open a set to check off the cards you want to trade and the cards you want.</p>
         </div>
         <form className="flex gap-2">
           <input name="q" defaultValue={term} placeholder="Search sets…" className="input w-64" />

@@ -7,8 +7,8 @@ export default async function Home() {
   if (await hasSession()) redirect("/dashboard");
 
   const features = [
-    { title: "Track haves & wants", body: "Search the full Pokémon TCG catalog and add cards to your binder or wishlist." },
-    { title: "Complete your sets", body: "Open any set and check off the cards you own. Watch your progress bar fill up." },
+    { title: "Track trades & wants", body: "Search the full Pokémon TCG catalog and add cards to the cards you want to trade or your wishlist." },
+    { title: "Complete your sets", body: "Open any set and check off the cards you want to trade. Watch your progress bar fill up." },
     { title: "Smart trade matches", body: "We compare your lists with other trainers and suggest fair trades both ways." },
   ];
 
@@ -26,7 +26,7 @@ export default async function Home() {
           Your Pokémon card binder, <span className="text-red-600">built for trading</span>.
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-slate-600">
-          Log the cards you have and the cards you want, check off every card in a set, and let us find the
+          Log the cards you want to trade and the cards you want, check off every card in a set, and let us find the
           trainers who have exactly what you&apos;re missing.
         </p>
         <div className="mt-8 flex gap-3">

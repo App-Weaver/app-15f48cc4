@@ -1,6 +1,6 @@
 # PokéTrade Binder
 
-Track the Pokémon cards you **have** and **want**, check off cards set-by-set, and set up trades with other trainers. When two users compare lists, the app suggests which of your cards they want and which of their cards you want.
+Track the Pokémon cards you **want to trade** and the cards you **want**, check off cards set-by-set, and set up trades with other trainers. When two users compare lists, the app suggests which of your cards they want and which of their cards you want.
 
 ## Stack
 
@@ -38,7 +38,7 @@ npm run dev
 
 ## Card variants
 
-Every have/want entry is tracked per printing variant (Standard, Holo, Reverse Holo, Poké Ball, Master Ball,
+Every trade/want entry is tracked per printing variant (Standard, Holo, Reverse Holo, Poké Ball, Master Ball,
 Cosmos Holo, 1st Edition, Stamped, …). Available variants come from TCGdex via the signed-in-only
 `/api/catalog/variants` endpoint. Trade suggestions only match identical card + variant, and accepted trades move
 that exact variant. Rows created before variants existed are migrated as `Standard` (`0002_card_variants`); on first

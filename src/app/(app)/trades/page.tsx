@@ -27,7 +27,7 @@ export default async function TradesPage({ searchParams }: PageProps<"/trades">)
           <h2 className="text-lg font-semibold">Best matches for you</h2>
           <p className="text-sm text-slate-500">Trainers whose lists overlap with yours.</p>
           {partners.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-600">No matches yet — add more haves and wants, or search for a friend.</p>
+            <p className="mt-4 text-sm text-slate-600">No matches yet — add more cards to trade and cards you want, or search for a friend.</p>
           ) : (
             <ul className="mt-4 divide-y divide-slate-100">
               {partners.map((p) => (

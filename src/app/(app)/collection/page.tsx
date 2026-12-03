@@ -28,7 +28,7 @@ export default async function CollectionPage({ searchParams }: PageProps<"/colle
               href={`/collection?list=${l}`}
               className={`rounded-md px-4 py-1.5 text-sm font-semibold ${list === l ? "bg-slate-900 text-white" : "text-slate-600"}`}
             >
-              {l === "have" ? "Cards I have" : "Cards I want"}
+              {l === "have" ? "Cards I want to trade" : "Cards I want"}
             </Link>
           ))}
         </div>

@@ -97,7 +97,7 @@ export function CardGrid({
         <div className="card p-4">
           <div className="flex items-baseline justify-between text-sm">
             <span className="font-semibold">
-              {owned} / {cards.length} collected
+              {owned} / {cards.length} for trade
             </span>
             <span className="text-slate-500">
               {pct}% · {wanted} on wishlist
@@ -117,7 +117,7 @@ export function CardGrid({
             onClick={() => setFilter(f)}
             className={`rounded-full px-3 py-1 text-sm font-medium ${filter === f ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}
           >
-            {f === "all" ? "All" : f === "missing" ? "Missing" : f === "have" ? "Have" : "Want"}
+            {f === "all" ? "All" : f === "missing" ? "Not for trade" : f === "have" ? "For trade" : "Want"}
           </button>
         ))}
         <span className="text-sm text-slate-500">{visible.length} cards</span>
@@ -167,8 +167,8 @@ export function CardGrid({
               </div>
               <div className="grid grid-cols-2 gap-1">
                 <label className={`flex cursor-pointer items-center has-disabled:cursor-wait has-disabled:opacity-60 justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold ${have ? "bg-green-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
-                  <input type="checkbox" className="sr-only" disabled={catalog === null} checked={have} onChange={() => toggle(c.id, variant, "have")} aria-label={`I have ${label}`} />
-                  {have ? "✓ Have" : "Have"}
+                  <input type="checkbox" className="sr-only" disabled={catalog === null} checked={have} onChange={() => toggle(c.id, variant, "have")} aria-label={`I want to trade ${label}`} />
+                  {have ? "✓ Trade" : "Trade"}
                 </label>
                 <label className={`flex cursor-pointer items-center has-disabled:cursor-wait has-disabled:opacity-60 justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold ${want ? "bg-amber-400 text-slate-900" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
                   <input type="checkbox" className="sr-only" disabled={catalog === null} checked={want} onChange={() => toggle(c.id, variant, "want")} aria-label={`I want ${label}`} />

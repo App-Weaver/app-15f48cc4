@@ -6,7 +6,7 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const [stats, partners] = await Promise.all([getStats(user.id), findPartners(user.id, 5)]);
   const tiles = [
-    { label: "Unique cards owned", value: stats.haves, sub: `${stats.have_variants} variants · ${stats.have_copies} copies`, href: "/collection?list=have" },
+    { label: "Cards I want to trade", value: stats.haves, sub: `${stats.have_variants} variants · ${stats.have_copies} copies`, href: "/collection?list=have" },
     { label: "Cards wanted", value: stats.wants, sub: "on your wishlist", href: "/collection?list=want" },
     { label: "Incoming trades", value: stats.incoming, sub: "awaiting your reply", href: "/trades" },
     { label: "Outgoing trades", value: stats.outgoing, sub: "waiting on others", href: "/trades" },
@@ -35,7 +35,7 @@ export default async function DashboardPage() {
           </div>
           {partners.length === 0 ? (
             <p className="mt-4 text-sm text-slate-600">
-              No matches yet. Add more cards to your <Link className="text-red-600 underline" href="/sets">have and want lists</Link> so we can find trainers who match.
+              No matches yet. Add more cards to your <Link className="text-red-600 underline" href="/sets">trade and want lists</Link> so we can find trainers who match.
             </p>
           ) : (
             <ul className="mt-4 divide-y divide-slate-100">
