@@ -1,6 +1,8 @@
 import "server-only";
 import { neon, Pool, type NeonQueryFunction } from "@neondatabase/serverless";
+import { backfillLegacyVariants } from "@/db/backfill-variants";
 import { runMigrations } from "@/db/migrate";
+import { getVariantsForCards } from "@/lib/tcg";
 
 let client: NeonQueryFunction<false, false> | undefined;
 let migrated: Promise<unknown> | undefined;
@@ -18,10 +20,16 @@ function raw(): NeonQueryFunction<false, false> {
 
 async function ready() {
   if (!migrated) {
-    migrated = runMigrations(raw()).catch((err) => {
-      migrated = undefined;
-      throw err;
-    });
+    migrated = runMigrations(raw()).then(
+      () =>
+        backfillLegacyVariants(raw(), getVariantsForCards).catch((err) =>
+          console.error("Legacy variant backfill failed; will retry on next start", err),
+        ),
+      (err) => {
+        migrated = undefined;
+        throw err;
+      },
+    );
   }
   await migrated;
 }

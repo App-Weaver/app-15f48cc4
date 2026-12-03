@@ -82,7 +82,6 @@ async function fetchVariantChunk(unique: string[]): Promise<Record<string, strin
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ query }),
-    cache: "force-cache",
     next: { revalidate: DAY },
   });
   if (!res.ok) throw new Error(`Card database request failed (${res.status})`);

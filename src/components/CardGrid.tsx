@@ -166,12 +166,12 @@ export function CardGrid({
                 })}
               </div>
               <div className="grid grid-cols-2 gap-1">
-                <label className={`flex cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold ${have ? "bg-green-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
-                  <input type="checkbox" className="sr-only" checked={have} onChange={() => toggle(c.id, variant, "have")} aria-label={`I have ${label}`} />
+                <label className={`flex cursor-pointer items-center has-disabled:cursor-wait has-disabled:opacity-60 justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold ${have ? "bg-green-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+                  <input type="checkbox" className="sr-only" disabled={catalog === null} checked={have} onChange={() => toggle(c.id, variant, "have")} aria-label={`I have ${label}`} />
                   {have ? "✓ Have" : "Have"}
                 </label>
-                <label className={`flex cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold ${want ? "bg-amber-400 text-slate-900" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
-                  <input type="checkbox" className="sr-only" checked={want} onChange={() => toggle(c.id, variant, "want")} aria-label={`I want ${label}`} />
+                <label className={`flex cursor-pointer items-center has-disabled:cursor-wait has-disabled:opacity-60 justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold ${want ? "bg-amber-400 text-slate-900" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+                  <input type="checkbox" className="sr-only" disabled={catalog === null} checked={want} onChange={() => toggle(c.id, variant, "want")} aria-label={`I want ${label}`} />
                   {want ? "★ Want" : "Want"}
                 </label>
               </div>

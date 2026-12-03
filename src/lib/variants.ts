@@ -47,6 +47,7 @@ export function availableVariants(card: RawVariants | null | undefined): string[
   const keys: string[] = [];
   for (const d of card?.variants_detailed ?? []) {
     if (d.foil) keys.push(normalizeFoil(d.foil));
+    else if (d.stamp?.includes("1st-edition")) keys.push("firstEdition");
     else if (d.stamp?.length) keys.push("stamped");
     else if (d.type && isValidVariantKey(d.type)) keys.push(d.type);
   }

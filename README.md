@@ -39,6 +39,8 @@ npm run dev
 ## Card variants
 
 Every have/want entry is tracked per printing variant (Standard, Holo, Reverse Holo, Poké Ball, Master Ball,
-Cosmos Holo, 1st Edition, Stamped, …). Available variants come from TCGdex (`/api/catalog/variants`, public
-catalog data only). Trade suggestions only match identical card + variant, and accepted trades move that exact
-variant. Rows created before variants existed were migrated as `Standard` (`0002_card_variants`).
+Cosmos Holo, 1st Edition, Stamped, …). Available variants come from TCGdex via the signed-in-only
+`/api/catalog/variants` endpoint. Trade suggestions only match identical card + variant, and accepted trades move
+that exact variant. Rows created before variants existed are migrated as `Standard` (`0002_card_variants`); on first
+start a one-time backfill (`src/db/backfill-variants.ts`) moves rows for cards never printed as Standard (e.g.
+holo-only ex cards) to the card's primary variant.
