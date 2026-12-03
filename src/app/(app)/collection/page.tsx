@@ -19,7 +19,9 @@ export default async function CollectionPage({ searchParams }: PageProps<"/colle
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">My lists</h1>
-          <p className="mt-1 text-slate-600">Adjust quantities or remove cards. Add more from Sets or Search.</p>
+          <p className="mt-1 text-slate-600">Adjust quantities or remove cards. Add more from Sets, Search, or{" "}
+            <Link href="/import" className="text-red-600 underline">import from TCGPlayer</Link>.
+          </p>
         </div>
         <div className="flex rounded-lg bg-white p-1 ring-1 ring-slate-200">
           {(["have", "want"] as const).map((l) => (

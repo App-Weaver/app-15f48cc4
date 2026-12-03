@@ -8,6 +8,7 @@ const links = [
   { href: "/sets", label: "Sets" },
   { href: "/search", label: "Search" },
   { href: "/collection", label: "My lists" },
+  { href: "/import", label: "Import" },
   { href: "/trades", label: "Trades" },
 ];
 

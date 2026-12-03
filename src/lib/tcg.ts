@@ -16,6 +16,7 @@ export type CardBrief = { id: string; localId: string; name: string; image?: str
 
 export type SetDetail = SetSummary & {
   releaseDate?: string;
+  abbreviation?: { official?: string };
   serie?: { id: string; name: string };
   cards: CardBrief[];
 };
@@ -50,6 +51,13 @@ export async function searchCards(name: string): Promise<CardBrief[]> {
   const q = name.trim();
   if (q.length < 2) return [];
   const params = new URLSearchParams({ name: q, "pagination:itemsPerPage": "60" });
+  return (await get<CardBrief[]>(`/cards?${params}`)) ?? [];
+}
+
+export async function findCardsByName(name: string): Promise<CardBrief[]> {
+  const q = name.trim();
+  if (q.length < 2) return [];
+  const params = new URLSearchParams({ name: q, "pagination:itemsPerPage": "250" });
   return (await get<CardBrief[]>(`/cards?${params}`)) ?? [];
 }
 

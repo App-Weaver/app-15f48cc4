@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { getSql, withTransaction } from "@/lib/db";
 import { getMatches, getProfile, type ListKind } from "@/lib/data";
 import { requireUser } from "@/lib/session";
-import { getCard, setIdFromCardId } from "@/lib/tcg";
+import { MAX_IMPORT_LINES } from "@/lib/import-parse";
+import { getCard, getSet, getVariantsForCards, setIdFromCardId } from "@/lib/tcg";
+import { previewTcgplayerImport } from "@/lib/tcgplayer-import";
 import { availableVariants, isValidVariantKey } from "@/lib/variants";
 
 class UnavailableError extends Error {}
@@ -240,3 +242,69 @@ export async function respondToTrade(formData: FormData) {
   redirect(`/trades/${tradeId}${outcome === "ok" ? "" : `?error=${outcome}`}`);
 }
 
+
+export async function previewImport(text: string) {
+  await requireUser();
+  if (typeof text !== "string" || text.length > 50_000) throw new Error("Paste is too long");
+  return previewTcgplayerImport(text);
+}
+
+export type ImportItem = { cardId: string; variant: string; quantity: number };
+
+export async function importCards(listInput: string, itemsInput: ImportItem[]) {
+  const user = await requireUser();
+  const list = parseList(listInput);
+  if (!Array.isArray(itemsInput) || itemsInput.length === 0) return { ok: false as const, error: "Nothing to import" };
+  if (itemsInput.length > MAX_IMPORT_LINES) return { ok: false as const, error: "Too many lines" };
+
+  const merged = new Map<string, ImportItem>();
+  for (const it of itemsInput) {
+    const cardId = parseCardId(it?.cardId);
+    const variant = parseVariant(it?.variant);
+    const quantity = Number(it?.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) throw new Error("Invalid quantity");
+    const key = `${cardId}|${variant}`;
+    const prev = merged.get(key);
+    merged.set(key, { cardId, variant, quantity: Math.min((prev?.quantity ?? 0) + quantity, 999) });
+  }
+  const items = [...merged.values()];
+
+  const setIds = [...new Set(items.map((i) => setIdFromCardId(i.cardId) ?? ""))];
+  const [sets, variants] = await Promise.all([
+    Promise.all(setIds.map((id) => getSet(id))),
+    getVariantsForCards(items.map((i) => i.cardId)),
+  ]);
+  const setById = new Map(sets.filter((s) => !!s).map((s) => [s.id, s]));
+  const rows = items.map((i) => {
+    const set = setById.get(setIdFromCardId(i.cardId) ?? "");
+    const card = set?.cards.find((c) => c.id === i.cardId);
+    if (!set || !card) throw new Error(`Card ${i.cardId} not found`);
+    if (!(variants[i.cardId] ?? []).includes(i.variant)) {
+      throw new Error(`${card.name} #${card.localId} has no ${i.variant} variant`);
+    }
+    return { ...i, name: card.name, setId: set.id, setName: set.name, localId: card.localId, image: card.image ?? null };
+  });
+
+  const other: ListKind = list === "have" ? "want" : "have";
+  const col = <K extends keyof (typeof rows)[number]>(k: K) => rows.map((r) => r[k]);
+  const sql = await getSql();
+  await sql.transaction([
+    sql.query(
+      `INSERT INTO collection_cards (user_id, list, card_id, variant, quantity, card_name, set_id, set_name, local_id, image_url)
+       SELECT $1, $2, x.card_id, x.variant, x.quantity, x.card_name, x.set_id, x.set_name, x.local_id, x.image_url
+       FROM unnest($3::text[], $4::text[], $5::int[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[])
+         AS x(card_id, variant, quantity, card_name, set_id, set_name, local_id, image_url)
+       ON CONFLICT (user_id, list, card_id, variant)
+       DO UPDATE SET quantity = least(collection_cards.quantity + EXCLUDED.quantity, 999), updated_at = now()`,
+      [user.id, list, col("cardId"), col("variant"), col("quantity"), col("name"), col("setId"), col("setName"), col("localId"), col("image")],
+    ),
+    sql.query(
+      `DELETE FROM collection_cards c USING unnest($3::text[], $4::text[]) AS x(card_id, variant)
+       WHERE c.user_id = $1 AND c.list = $2 AND c.card_id = x.card_id AND c.variant = x.variant`,
+      [user.id, other, col("cardId"), col("variant")],
+    ),
+  ]);
+  revalidatePath("/collection");
+  revalidatePath("/dashboard");
+  return { ok: true as const, imported: rows.length, copies: rows.reduce((n, r) => n + r.quantity, 0) };
+}

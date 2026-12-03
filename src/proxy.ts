@@ -11,6 +11,7 @@ export const config = {
     "/sets/:path*",
     "/search/:path*",
     "/collection/:path*",
+    "/import/:path*",
     "/trades/:path*",
     "/profile/:path*",
   ],
