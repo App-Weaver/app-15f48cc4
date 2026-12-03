@@ -5,6 +5,7 @@ export type ListKind = "have" | "want";
 
 export type CollectionCard = {
   card_id: string;
+  variant: string;
   list: ListKind;
   quantity: number;
   card_name: string;
@@ -15,6 +16,8 @@ export type CollectionCard = {
 };
 
 export type CardState = { have: number; want: number };
+/** card_id -> variant -> state */
+export type CardStates = Record<string, Record<string, CardState>>;
 
 export type Partner = {
   user_id: string;
@@ -25,6 +28,7 @@ export type Partner = {
 
 export type SuggestedCard = {
   card_id: string;
+  variant: string;
   card_name: string;
   set_id: string | null;
   set_name: string | null;
@@ -53,16 +57,17 @@ async function q<T>(text: string, params: unknown[] = []): Promise<T[]> {
 }
 
 export async function getCardStates(userId: string, cardIds: string[]) {
-  const states: Record<string, CardState> = {};
+  const states: CardStates = {};
   if (cardIds.length === 0) return states;
-  const rows = await q<{ card_id: string; list: ListKind; quantity: number }>(
-    `SELECT card_id, list, quantity FROM collection_cards
+  const rows = await q<{ card_id: string; variant: string; list: ListKind; quantity: number }>(
+    `SELECT card_id, variant, list, quantity FROM collection_cards
      WHERE user_id = $1 AND card_id = ANY($2::text[])`,
     [userId, cardIds],
   );
   for (const r of rows) {
-    states[r.card_id] ??= { have: 0, want: 0 };
-    states[r.card_id][r.list] = r.quantity;
+    states[r.card_id] ??= {};
+    states[r.card_id][r.variant] ??= { have: 0, want: 0 };
+    states[r.card_id][r.variant][r.list] = r.quantity;
   }
   return states;
 }
@@ -70,8 +75,8 @@ export async function getCardStates(userId: string, cardIds: string[]) {
 export async function getSetProgress(userId: string) {
   const rows = await q<{ set_id: string; owned: number; wanted: number }>(
     `SELECT set_id,
-            count(*) FILTER (WHERE list = 'have')::int AS owned,
-            count(*) FILTER (WHERE list = 'want')::int AS wanted
+            count(DISTINCT card_id) FILTER (WHERE list = 'have')::int AS owned,
+            count(DISTINCT card_id) FILTER (WHERE list = 'want')::int AS wanted
      FROM collection_cards WHERE user_id = $1 AND set_id IS NOT NULL
      GROUP BY set_id`,
     [userId],
@@ -81,17 +86,18 @@ export async function getSetProgress(userId: string) {
 
 export async function getCollection(userId: string, list: ListKind) {
   return q<CollectionCard>(
-    `SELECT card_id, list, quantity, card_name, set_id, set_name, local_id, image_url
+    `SELECT card_id, variant, list, quantity, card_name, set_id, set_name, local_id, image_url
      FROM collection_cards WHERE user_id = $1 AND list = $2
-     ORDER BY set_name NULLS LAST, set_id, local_id, card_name`,
+     ORDER BY set_name NULLS LAST, set_id, local_id, card_name, variant`,
     [userId, list],
   );
 }
 
 export async function getStats(userId: string) {
-  const [row] = await q<{ haves: number; have_copies: number; wants: number; incoming: number; outgoing: number }>(
+  const [row] = await q<{ haves: number; have_variants: number; have_copies: number; wants: number; incoming: number; outgoing: number }>(
     `SELECT
-       (SELECT count(*)::int FROM collection_cards WHERE user_id = $1 AND list = 'have') AS haves,
+       (SELECT count(DISTINCT card_id)::int FROM collection_cards WHERE user_id = $1 AND list = 'have') AS haves,
+       (SELECT count(*)::int FROM collection_cards WHERE user_id = $1 AND list = 'have') AS have_variants,
        (SELECT coalesce(sum(quantity), 0)::int FROM collection_cards WHERE user_id = $1 AND list = 'have') AS have_copies,
        (SELECT count(*)::int FROM collection_cards WHERE user_id = $1 AND list = 'want') AS wants,
        (SELECT count(*)::int FROM trades WHERE recipient_id = $1 AND status = 'pending') AS incoming,
@@ -106,13 +112,13 @@ export async function findPartners(userId: string, limit = 20) {
     `WITH give AS (
        SELECT w.user_id, count(*)::int AS c
        FROM collection_cards h
-       JOIN collection_cards w ON w.card_id = h.card_id AND w.list = 'want'
+       JOIN collection_cards w ON w.card_id = h.card_id AND w.variant = h.variant AND w.list = 'want'
        WHERE h.user_id = $1 AND h.list = 'have' AND w.user_id <> $1
        GROUP BY w.user_id
      ), get AS (
        SELECT h.user_id, count(*)::int AS c
        FROM collection_cards w
-       JOIN collection_cards h ON h.card_id = w.card_id AND h.list = 'have'
+       JOIN collection_cards h ON h.card_id = w.card_id AND h.variant = w.variant AND h.list = 'have'
        WHERE w.user_id = $1 AND w.list = 'want' AND h.user_id <> $1
        GROUP BY h.user_id
      )
@@ -151,12 +157,13 @@ export async function getProfile(userId: string) {
 /** Cards `fromId` has that `toId` wants. */
 export async function getMatches(fromId: string, toId: string) {
   return q<SuggestedCard>(
-    `SELECT h.card_id, h.card_name, h.set_id, h.set_name, h.local_id, h.image_url,
+    `SELECT h.card_id, h.variant, h.card_name, h.set_id, h.set_name, h.local_id, h.image_url,
             least(h.quantity, w.quantity)::int AS quantity
      FROM collection_cards h
-     JOIN collection_cards w ON w.card_id = h.card_id AND w.list = 'want' AND w.user_id = $2
+     JOIN collection_cards w ON w.card_id = h.card_id AND w.variant = h.variant
+       AND w.list = 'want' AND w.user_id = $2
      WHERE h.user_id = $1 AND h.list = 'have'
-     ORDER BY h.set_name NULLS LAST, h.local_id, h.card_name`,
+     ORDER BY h.set_name NULLS LAST, h.local_id, h.card_name, h.variant`,
     [fromId, toId],
   );
 }
@@ -189,8 +196,8 @@ export async function getTrade(tradeId: string, userId: string) {
   );
   if (!trade) return null;
   const items = await q<TradeItem>(
-    `SELECT from_user_id, card_id, card_name, set_id, set_name, local_id, image_url, quantity
-     FROM trade_items WHERE trade_id = $1 ORDER BY set_name NULLS LAST, local_id, card_name`,
+    `SELECT from_user_id, card_id, variant, card_name, set_id, set_name, local_id, image_url, quantity
+     FROM trade_items WHERE trade_id = $1 ORDER BY set_name NULLS LAST, local_id, card_name, variant`,
     [tradeId],
   );
   return { trade, items };

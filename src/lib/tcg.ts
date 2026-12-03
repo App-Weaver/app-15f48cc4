@@ -1,4 +1,5 @@
 import "server-only";
+import { availableVariants, type RawVariants } from "@/lib/variants";
 
 const API = "https://api.tcgdex.net/v2/en";
 const DAY = 60 * 60 * 24;
@@ -19,7 +20,7 @@ export type SetDetail = SetSummary & {
   cards: CardBrief[];
 };
 
-export type CardDetail = CardBrief & {
+export type CardDetail = CardBrief & RawVariants & {
   rarity?: string;
   set: { id: string; name: string; logo?: string };
 };
@@ -59,4 +60,36 @@ export function cardImage(image: string | null | undefined, quality: "low" | "hi
 export function setIdFromCardId(cardId: string) {
   const i = cardId.lastIndexOf("-");
   return i > 0 ? cardId.slice(0, i) : null;
+}
+
+const GRAPHQL = "https://api.tcgdex.net/v2/graphql";
+const ID_RE = /^[\w.\-]{1,64}$/;
+
+/** Available variant keys for many cards in a single batched request. */
+export async function getVariantsForCards(ids: string[]): Promise<Record<string, string[]>> {
+  const unique = [...new Set(ids)].filter((id) => ID_RE.test(id)).slice(0, 600);
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += 120) chunks.push(unique.slice(i, i + 120));
+  const results = await Promise.all(chunks.map(fetchVariantChunk));
+  return Object.assign({}, ...results);
+}
+
+async function fetchVariantChunk(unique: string[]): Promise<Record<string, string[]>> {
+  const query = `{ ${unique
+    .map((id, i) => `c${i}: card(id: ${JSON.stringify(id)}) { id variants { normal reverse holo firstEdition wPromo } variants_detailed { type foil stamp } }`)
+    .join(" ")} }`;
+  const res = await fetch(GRAPHQL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ query }),
+    cache: "force-cache",
+    next: { revalidate: DAY },
+  });
+  if (!res.ok) throw new Error(`Card database request failed (${res.status})`);
+  const json = (await res.json()) as { data?: Record<string, (RawVariants & { id: string }) | null> };
+  const out: Record<string, string[]> = {};
+  for (const card of Object.values(json.data ?? {})) {
+    if (card?.id) out[card.id] = availableVariants(card);
+  }
+  return out;
 }

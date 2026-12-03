@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { changeQuantity, removeFromList } from "@/app/actions";
 import { CardImage } from "@/components/CardImage";
+import { VariantBadge } from "@/components/VariantBadge";
 import { getCollection, type ListKind } from "@/lib/data";
 import { requireUser } from "@/lib/session";
 import { cardImage } from "@/lib/tcg";
@@ -40,15 +41,17 @@ export default async function CollectionPage({ searchParams }: PageProps<"/colle
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {cards.map((c) => (
-            <li key={c.card_id} className="card flex flex-col gap-2 p-2">
+            <li key={`${c.card_id}|${c.variant}`} className="card flex flex-col gap-2 p-2">
               <CardImage src={cardImage(c.image_url)} alt={c.card_name} />
               <div className="px-1 text-xs">
                 <p className="truncate font-semibold" title={c.card_name}>{c.card_name}</p>
                 <p className="truncate text-slate-500">#{c.local_id} · {c.set_name ?? c.set_id}</p>
+                <div className="mt-1"><VariantBadge variant={c.variant} /></div>
               </div>
               <div className="flex items-center justify-between gap-1">
                 <form action={changeQuantity}>
                   <input type="hidden" name="cardId" value={c.card_id} />
+                  <input type="hidden" name="variant" value={c.variant} />
                   <input type="hidden" name="list" value={list} />
                   <input type="hidden" name="delta" value="-1" />
                   <button disabled={c.quantity <= 1} className="h-7 w-7 rounded-md bg-slate-100 font-bold disabled:opacity-40" aria-label="Decrease">−</button>
@@ -56,6 +59,7 @@ export default async function CollectionPage({ searchParams }: PageProps<"/colle
                 <span className="text-sm font-semibold">×{c.quantity}</span>
                 <form action={changeQuantity}>
                   <input type="hidden" name="cardId" value={c.card_id} />
+                  <input type="hidden" name="variant" value={c.variant} />
                   <input type="hidden" name="list" value={list} />
                   <input type="hidden" name="delta" value="1" />
                   <button className="h-7 w-7 rounded-md bg-slate-100 font-bold" aria-label="Increase">+</button>
@@ -63,6 +67,7 @@ export default async function CollectionPage({ searchParams }: PageProps<"/colle
               </div>
               <form action={removeFromList}>
                 <input type="hidden" name="cardId" value={c.card_id} />
+                <input type="hidden" name="variant" value={c.variant} />
                 <input type="hidden" name="list" value={list} />
                 <button className="w-full rounded-md py-1 text-xs font-medium text-red-600 hover:bg-red-50">Remove</button>
               </form>

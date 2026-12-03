@@ -6,7 +6,7 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const [stats, partners] = await Promise.all([getStats(user.id), findPartners(user.id, 5)]);
   const tiles = [
-    { label: "Unique cards owned", value: stats.haves, sub: `${stats.have_copies} copies`, href: "/collection?list=have" },
+    { label: "Unique cards owned", value: stats.haves, sub: `${stats.have_variants} variants · ${stats.have_copies} copies`, href: "/collection?list=have" },
     { label: "Cards wanted", value: stats.wants, sub: "on your wishlist", href: "/collection?list=want" },
     { label: "Incoming trades", value: stats.incoming, sub: "awaiting your reply", href: "/trades" },
     { label: "Outgoing trades", value: stats.outgoing, sub: "waiting on others", href: "/trades" },

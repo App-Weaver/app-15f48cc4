@@ -30,6 +30,7 @@ export default async function SetPage({ params }: PageProps<"/sets/[setId]">) {
       <CardGrid
         showProgress
         initialStates={states}
+        variantsUrl={`/api/catalog/variants?set=${encodeURIComponent(set.id)}`}
         cards={set.cards.map((c) => ({ id: c.id, name: c.name, localId: c.localId, image: cardImage(c.image) }))}
       />
     </div>

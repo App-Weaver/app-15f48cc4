@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { respondToTrade } from "@/app/actions";
 import { CardImage } from "@/components/CardImage";
+import { VariantBadge } from "@/components/VariantBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getTrade, type TradeItem } from "@/lib/data";
 import { requireUser } from "@/lib/session";
@@ -86,10 +87,11 @@ function ItemList({ title, items }: { title: string; items: TradeItem[] }) {
       ) : (
         <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
           {items.map((c) => (
-            <li key={`${c.from_user_id}-${c.card_id}`}>
+            <li key={`${c.from_user_id}-${c.card_id}-${c.variant}`}>
               <CardImage src={cardImage(c.image_url)} alt={c.card_name} />
               <p className="mt-1 truncate text-xs font-medium">{c.card_name}</p>
               <p className="truncate text-[11px] text-slate-500">{c.set_name ?? c.set_id} #{c.local_id}</p>
+              <VariantBadge variant={c.variant} />
             </li>
           ))}
         </ul>

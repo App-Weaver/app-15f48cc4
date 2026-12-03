@@ -35,3 +35,10 @@ The managed `neon_auth` schema is never modified.
 npm install
 npm run dev
 ```
+
+## Card variants
+
+Every have/want entry is tracked per printing variant (Standard, Holo, Reverse Holo, Poké Ball, Master Ball,
+Cosmos Holo, 1st Edition, Stamped, …). Available variants come from TCGdex (`/api/catalog/variants`, public
+catalog data only). Trade suggestions only match identical card + variant, and accepted trades move that exact
+variant. Rows created before variants existed were migrated as `Standard` (`0002_card_variants`).

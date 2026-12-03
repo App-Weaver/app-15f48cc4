@@ -27,6 +27,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <CardGrid
           key={term}
           initialStates={states}
+          variantsUrl={`/api/catalog/variants?ids=${results.slice(0, 100).map((c) => encodeURIComponent(c.id)).join(",")}`}
           cards={results.map((c) => ({
             id: c.id,
             name: c.name,

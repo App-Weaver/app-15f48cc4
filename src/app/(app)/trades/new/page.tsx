@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { proposeTrade } from "@/app/actions";
 import { CardImage } from "@/components/CardImage";
+import { VariantBadge } from "@/components/VariantBadge";
 import { getMatches, getProfile, type SuggestedCard } from "@/lib/data";
 import { requireUser } from "@/lib/session";
 import { cardImage } from "@/lib/tcg";
@@ -88,14 +89,15 @@ function Side({
       ) : (
         <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
           {cards.map((c) => (
-            <li key={c.card_id}>
+            <li key={`${c.card_id}|${c.variant}`}>
               <label className="group block cursor-pointer">
-                <input type="checkbox" name={name} value={c.card_id} defaultChecked className="peer sr-only" />
+                <input type="checkbox" name={name} value={`${c.card_id}|${c.variant}`} defaultChecked className="peer sr-only" />
                 <div className={`rounded-lg p-1 opacity-50 ring-0 transition peer-checked:opacity-100 peer-checked:ring-2 ${accent}`}>
                   <CardImage src={cardImage(c.image_url)} alt={c.card_name} />
                 </div>
                 <p className="mt-1 truncate text-xs font-medium" title={c.card_name}>{c.card_name}</p>
                 <p className="truncate text-[11px] text-slate-500">{c.set_name ?? c.set_id} #{c.local_id}</p>
+                <VariantBadge variant={c.variant} />
               </label>
             </li>
           ))}
