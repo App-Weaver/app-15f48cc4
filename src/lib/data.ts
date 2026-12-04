@@ -269,6 +269,27 @@ export async function unreadNotificationCount(userId: string) {
   return row?.n ?? 0;
 }
 
+export type NotificationState = { unread: number; latestId: number; fresh: Notification[] };
+
+/** Unread count, newest notification id, and up to 5 notifications newer than `afterId`. */
+export async function notificationState(userId: string, afterId: number): Promise<NotificationState> {
+  const [counts] = await q<{ unread: number; latest: string | null }>(
+    `SELECT count(*) FILTER (WHERE read_at IS NULL)::int AS unread, max(id)::text AS latest
+     FROM notifications WHERE user_id = $1`,
+    [userId],
+  );
+  const latestId = Number(counts?.latest ?? 0);
+  const fresh =
+    latestId > afterId
+      ? await q<Notification>(
+          `SELECT id::text, kind, title, body, link, read_at, created_at FROM notifications
+           WHERE user_id = $1 AND id > $2 ORDER BY id DESC LIMIT 5`,
+          [userId, afterId],
+        )
+      : [];
+  return { unread: counts?.unread ?? 0, latestId, fresh };
+}
+
 export async function getEmailNotifications(userId: string) {
   const [row] = await q<{ email_notifications: boolean }>(
     `SELECT email_notifications FROM profiles WHERE user_id = $1`,
