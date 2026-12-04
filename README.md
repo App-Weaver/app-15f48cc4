@@ -18,6 +18,7 @@ All variables are server-only (see `.env.example`):
 | `DATABASE_URL` | Neon Postgres connection string |
 | `NEON_AUTH_BASE_URL` | Neon Auth base URL |
 | `NEON_AUTH_COOKIE_SECRET` | Session cookie signing secret (32+ chars) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Enables notification emails via [Resend](https://resend.com) for trainers who opt in on their profile; without them notifications are in-app only |
 
 ## Database migrations
 
@@ -44,3 +45,9 @@ Cosmos Holo, 1st Edition, Stamped, …). Available variants come from TCGdex via
 that exact variant. Rows created before variants existed are migrated as `Standard` (`0002_card_variants`); on first
 start a one-time backfill (`src/db/backfill-variants.ts`) moves rows for cards never printed as Standard (e.g.
 holo-only ex cards) to the card's primary variant.
+
+## Trades, prices and notifications
+
+- **Counter-offers:** whoever's turn it is (`trades.awaiting_user_id`) can accept, decline or send a counter-offer that edits either side. Every round is stored in `trade_revisions` / `trade_revision_items` and shown as a history on the trade page. Accepting transfers the latest round's exact card + variant items.
+- **Market value:** prices come from TCGdex card `pricing` (TCGPlayer market price in USD, falling back to Cardmarket converted from EUR). The trade editor shows each side's total, the gap, and an Auto-balance button.
+- **Notifications:** stored in `notifications`; the header bell links to `/notifications`, and opening one marks it read. Want-list matches are sent once per trainer + card + variant (`match_alerts`).

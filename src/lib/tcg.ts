@@ -21,8 +21,16 @@ export type SetDetail = SetSummary & {
   cards: CardBrief[];
 };
 
+export type TcgplayerPrice = { marketPrice?: number | null; midPrice?: number | null; lowPrice?: number | null };
+
+export type CardPricing = {
+  tcgplayer?: ({ unit?: string; updated?: string } & Record<string, TcgplayerPrice | string | undefined>) | null;
+  cardmarket?: Record<string, number | string | null> | null;
+};
+
 export type CardDetail = CardBrief & RawVariants & {
   rarity?: string;
+  pricing?: CardPricing | null;
   set: { id: string; name: string; logo?: string };
 };
 

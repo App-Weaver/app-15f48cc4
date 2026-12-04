@@ -79,18 +79,20 @@ export default async function TradesPage({ searchParams }: PageProps<"/trades">)
             {trades.map((t) => {
               const incoming = t.recipient_id === user.id;
               const other = incoming ? t.proposer_name : t.recipient_name;
+              const myTurn = t.status === "pending" && t.awaiting_user_id === user.id;
               return (
                 <li key={t.id}>
                   <Link href={`/trades/${t.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-slate-50">
                     <div>
                       <p className="font-medium">
                         {incoming ? `From ${other}` : `To ${other}`}
-                        {incoming && t.status === "pending" && (
+                        {myTurn && (
                           <span className="ml-2 text-xs font-semibold text-red-600">Needs your response</span>
                         )}
                       </p>
                       <p className="text-xs text-slate-500">
                         {t.item_count} card{t.item_count === 1 ? "" : "s"} · {new Date(t.created_at).toLocaleDateString()}
+                        {t.revision > 1 && ` · Round ${t.revision}`}
                       </p>
                     </div>
                     <StatusBadge status={t.status} />

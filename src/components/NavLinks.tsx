@@ -57,7 +57,7 @@ export function MobileNav({ userName }: { userName: string }) {
   }, [open]);
 
   return (
-    <div ref={ref} className="ml-auto lg:hidden">
+    <div ref={ref} className="lg:hidden">
       <button
         type="button"
         aria-expanded={open}

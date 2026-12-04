@@ -14,5 +14,6 @@ export const config = {
     "/import/:path*",
     "/trades/:path*",
     "/profile/:path*",
+    "/notifications/:path*",
   ],
 };

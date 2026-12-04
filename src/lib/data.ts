@@ -47,6 +47,8 @@ export type TradeSummary = {
   message: string | null;
   created_at: string;
   item_count: number;
+  revision: number;
+  awaiting_user_id: string | null;
 };
 
 export type TradeItem = SuggestedCard & { from_user_id: string };
@@ -100,8 +102,9 @@ export async function getStats(userId: string) {
        (SELECT count(*)::int FROM collection_cards WHERE user_id = $1 AND list = 'have') AS have_variants,
        (SELECT coalesce(sum(quantity), 0)::int FROM collection_cards WHERE user_id = $1 AND list = 'have') AS have_copies,
        (SELECT count(*)::int FROM collection_cards WHERE user_id = $1 AND list = 'want') AS wants,
-       (SELECT count(*)::int FROM trades WHERE recipient_id = $1 AND status = 'pending') AS incoming,
-       (SELECT count(*)::int FROM trades WHERE proposer_id = $1 AND status = 'pending') AS outgoing`,
+       (SELECT count(*)::int FROM trades WHERE awaiting_user_id = $1 AND status = 'pending') AS incoming,
+       (SELECT count(*)::int FROM trades
+          WHERE (proposer_id = $1 OR recipient_id = $1) AND awaiting_user_id <> $1 AND status = 'pending') AS outgoing`,
     [userId],
   );
   return row;
@@ -170,14 +173,14 @@ export async function getMatches(fromId: string, toId: string) {
 
 export async function listTrades(userId: string) {
   return q<TradeSummary>(
-    `SELECT t.id, t.status, t.proposer_id, t.recipient_id, t.message, t.created_at,
+    `SELECT t.id, t.status, t.proposer_id, t.recipient_id, t.message, t.created_at, t.revision, t.awaiting_user_id,
             pp.display_name AS proposer_name, rp.display_name AS recipient_name,
             (SELECT count(*)::int FROM trade_items i WHERE i.trade_id = t.id) AS item_count
      FROM trades t
      JOIN profiles pp ON pp.user_id = t.proposer_id
      JOIN profiles rp ON rp.user_id = t.recipient_id
      WHERE t.proposer_id = $1 OR t.recipient_id = $1
-     ORDER BY (t.status = 'pending') DESC, t.created_at DESC
+     ORDER BY (t.status = 'pending' AND t.awaiting_user_id = $1) DESC, (t.status = 'pending') DESC, t.updated_at DESC
      LIMIT 100`,
     [userId],
   );
@@ -186,7 +189,7 @@ export async function listTrades(userId: string) {
 export async function getTrade(tradeId: string, userId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(tradeId)) return null;
   const [trade] = await q<TradeSummary>(
-    `SELECT t.id, t.status, t.proposer_id, t.recipient_id, t.message, t.created_at,
+    `SELECT t.id, t.status, t.proposer_id, t.recipient_id, t.message, t.created_at, t.revision, t.awaiting_user_id,
             pp.display_name AS proposer_name, rp.display_name AS recipient_name, 0 AS item_count
      FROM trades t
      JOIN profiles pp ON pp.user_id = t.proposer_id
@@ -201,4 +204,75 @@ export async function getTrade(tradeId: string, userId: string) {
     [tradeId],
   );
   return { trade, items };
+}
+
+export type TradeRevision = {
+  id: string;
+  revision: number;
+  author_id: string;
+  author_name: string;
+  message: string | null;
+  created_at: string;
+  items: TradeItem[];
+};
+
+export async function getTradeRevisions(tradeId: string): Promise<TradeRevision[]> {
+  const revs = await q<Omit<TradeRevision, "items">>(
+    `SELECT r.id::text, r.revision, r.author_id, p.display_name AS author_name, r.message, r.created_at
+     FROM trade_revisions r JOIN profiles p ON p.user_id = r.author_id
+     WHERE r.trade_id = $1 ORDER BY r.revision`,
+    [tradeId],
+  );
+  if (revs.length === 0) return [];
+  const items = await q<TradeItem & { revision_id: string }>(
+    `SELECT revision_id::text, from_user_id, card_id, variant, card_name, set_id, set_name, local_id, image_url, quantity
+     FROM trade_revision_items WHERE revision_id = ANY($1::bigint[])
+     ORDER BY set_name NULLS LAST, local_id, card_name, variant`,
+    [revs.map((r) => r.id)],
+  );
+  return revs.map((r) => ({ ...r, items: items.filter((i) => i.revision_id === r.id) }));
+}
+
+/** A user's full "for trade" list, as trade candidates (quantity = copies they have). */
+export async function getTradeableCards(userId: string, limit = 400) {
+  return q<SuggestedCard>(
+    `SELECT card_id, variant, card_name, set_id, set_name, local_id, image_url, quantity
+     FROM collection_cards WHERE user_id = $1 AND list = 'have'
+     ORDER BY set_name NULLS LAST, local_id, card_name, variant LIMIT $2`,
+    [userId, limit],
+  );
+}
+
+export type Notification = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export async function listNotifications(userId: string) {
+  return q<Notification>(
+    `SELECT id::text, kind, title, body, link, read_at, created_at FROM notifications
+     WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
+    [userId],
+  );
+}
+
+export async function unreadNotificationCount(userId: string) {
+  const [row] = await q<{ n: number }>(
+    `SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL`,
+    [userId],
+  );
+  return row?.n ?? 0;
+}
+
+export async function getEmailNotifications(userId: string) {
+  const [row] = await q<{ email_notifications: boolean }>(
+    `SELECT email_notifications FROM profiles WHERE user_id = $1`,
+    [userId],
+  );
+  return row?.email_notifications ?? false;
 }
