@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { respondToTrade } from "@/app/actions";
 import { CardImage } from "@/components/CardImage";
 import { PriceTag, TradeBalance } from "@/components/TradeBalance";
+import { TradeAnalysis } from "@/components/TradeAnalysis";
 import { VariantBadge } from "@/components/VariantBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getTrade, getTradeRevisions, type TradeItem, type TradeRevision } from "@/lib/data";
@@ -53,6 +54,7 @@ export default async function TradePage({ params, searchParams }: PageProps<"/tr
       {typeof error === "string" && errors[error] && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errors[error]}</p>
       )}
+      {trade.status === "pending" && myTurn && <TradeAnalysis tradeId={trade.id} revision={trade.revision} />}
       <TradeBalance give={g.total} get={t.total} unpriced={g.unpriced + t.unpriced} />
       <div className="grid gap-6 lg:grid-cols-2">
         <ItemList title="You give" items={mine} prices={prices} />

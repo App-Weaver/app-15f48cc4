@@ -133,4 +133,17 @@ export const migrations: Migration[] = [
       )`,
     ],
   },
+  {
+    id: "0005_trade_analyses",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS trade_analyses (
+        trade_id uuid NOT NULL REFERENCES trades(id) ON DELETE CASCADE,
+        revision integer NOT NULL,
+        user_id text NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+        output text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (trade_id, revision, user_id)
+      )`,
+    ],
+  },
 ];

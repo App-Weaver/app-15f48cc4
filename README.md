@@ -18,6 +18,7 @@ All variables are server-only (see `.env.example`):
 | `DATABASE_URL` | Neon Postgres connection string |
 | `NEON_AUTH_BASE_URL` | Neon Auth base URL |
 | `NEON_AUTH_COOKIE_SECRET` | Session cookie signing secret (32+ chars) |
+| `APP_GENERATOR_AI_URL`, `APP_GENERATOR_AI_TOKEN` | App Generator text endpoint used for the AI trade analysis (server-only; the panel shows a disabled state without them) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Enables notification emails via [Resend](https://resend.com) for trainers who opt in on their profile; without them notifications are in-app only |
 
 ## Database migrations
@@ -51,3 +52,4 @@ holo-only ex cards) to the card's primary variant.
 - **Counter-offers:** whoever's turn it is (`trades.awaiting_user_id`) can accept, decline or send a counter-offer that edits either side. Every round is stored in `trade_revisions` / `trade_revision_items` and shown as a history on the trade page. Accepting transfers the latest round's exact card + variant items.
 - **Market value:** prices come from TCGdex card `pricing` (TCGPlayer market price in USD, falling back to Cardmarket converted from EUR). The trade editor shows each side's total, the gap, and an Auto-balance button.
 - **Notifications:** stored in `notifications`; the header bell links to `/notifications`, and opening one marks it read. Want-list matches are sent once per trainer + card + variant (`match_alerts`).
+- **AI trade analysis:** when a pending trade is waiting on you, the trade page asks the App Generator endpoint (via a Server Action, after checking the session) to summarise fairness, notable cards, risks and a recommendation. Results are cached per trade round in `trade_analyses`.

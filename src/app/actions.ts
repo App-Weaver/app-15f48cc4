@@ -6,6 +6,7 @@ import { getSql, withTransaction } from "@/lib/db";
 import { getProfile, type ListKind, type SuggestedCard } from "@/lib/data";
 import { notify, notifyMatches, type NotificationKind } from "@/lib/notify";
 import { requireUser } from "@/lib/session";
+import { analyzeTradeFor, type TradeAnalysisResult } from "@/lib/trade-analysis";
 import { MAX_IMPORT_LINES } from "@/lib/import-parse";
 import { getCard, getSet, getVariantsForCards, setIdFromCardId } from "@/lib/tcg";
 import { previewTcgplayerImport } from "@/lib/tcgplayer-import";
@@ -483,4 +484,10 @@ export async function updateEmailNotifications(formData: FormData) {
   await sql.query(`UPDATE profiles SET email_notifications = $2, updated_at = now() WHERE user_id = $1`, [user.id, on]);
   revalidatePath("/profile");
   redirect("/profile?saved=email");
+}
+
+export async function analyzeTrade(tradeId: string): Promise<TradeAnalysisResult> {
+  const user = await requireUser();
+  if (typeof tradeId !== "string" || !/^[0-9a-f-]{36}$/i.test(tradeId)) return { ok: false, reason: "not_applicable" };
+  return analyzeTradeFor(user.id, tradeId);
 }
